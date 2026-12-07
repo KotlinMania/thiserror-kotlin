@@ -1,8 +1,13 @@
-// port-lint: source tests/test_display.rs
+// port-lint: tests tests/test_display.rs
 package io.github.kotlinmania.thiserror
 
+import io.github.kotlinmania.procmacro2.TokenStream
+import io.github.kotlinmania.thiserror.impl.deriveError
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 class TestDisplay {
     private fun assertDisplay(expected: String, value: Any?) {
@@ -438,7 +443,29 @@ class TestDisplay {
         assertDisplay("...false", FmtPathInheritedOther(false))
     }
 
-    private sealed interface VoidError : StdError
+    @Test
+    fun testAsDisplayHelpersAndDeriveExpansion() {
+        assertEquals("hello", fmt("hello".asDisplay()))
+        assertEquals("null", fmt((null as Any?).asDisplay()))
+        assertEquals("42", fmt(DisplayRef(42).asDisplay()))
+        assertSame(SyntheticDisplay, SyntheticDisplay.asDisplay())
+        assertEquals("SyntheticDisplay", fmt(SyntheticDisplay))
+
+        val sources =
+            listOf(
+                "#[error(\"braced error: {msg} at {pos}\")] struct Braced { msg: String, pos: usize }",
+                "#[error(\"tuple error: {0}\")] struct Tuple(usize);",
+                "#[error(\"escaped {{braces}} {0}\")] struct Escaped(usize);",
+                "#[error(fmt = core::fmt::Octal::fmt)] enum FmtInherited { I16(i16), #[error(\"{0}\")] I64(i64) }",
+            )
+        for (src in sources) {
+            val expanded = deriveError(TokenStream.fromString(src).getOrThrow()).toString()
+            assertFalse(expanded.contains("compile_error"), expanded)
+            assertTrue(expanded.contains("Display for"), expanded)
+        }
+    }
+
+    private sealed class VoidError : StdError
 
     private companion object {
         const val MSG = "failed to do"

@@ -1,9 +1,13 @@
-// port-lint: source tests/test_source.rs
+// port-lint: tests tests/test_source.rs
 package io.github.kotlinmania.thiserror
 
+import io.github.kotlinmania.procmacro2.TokenStream
+import io.github.kotlinmania.thiserror.impl.deriveError
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 class TestSource {
     private data class IoError(
@@ -84,5 +88,24 @@ class TestSource {
 
         assertEquals("S ==> D", error.toString())
         assertEquals(null, error.source())
+    }
+
+    @Test
+    fun testAsDynErrorHelpersAndDeriveExpansion() {
+        val inner = IoError("boom")
+        assertSame(inner, asDynError(inner))
+        assertSame(inner, inner.asDynError())
+
+        val sources =
+            listOf(
+                "#[error(\"...\")] struct ImplicitSource { source: std::io::Error }",
+                "#[error(\"...\")] struct ExplicitSource { #[source] cause: std::io::Error }",
+                "#[error(\"...\")] struct BoxedSource { #[source] cause: Box<dyn std::error::Error + Send + Sync> }",
+            )
+        for (src in sources) {
+            val expanded = deriveError(TokenStream.fromString(src).getOrThrow()).toString()
+            assertFalse(expanded.contains("compile_error"), expanded)
+            assertTrue(expanded.contains("as_dyn_error"), expanded)
+        }
     }
 }

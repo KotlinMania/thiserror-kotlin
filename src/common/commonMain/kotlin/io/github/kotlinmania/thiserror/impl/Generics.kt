@@ -8,11 +8,12 @@ import io.github.kotlinmania.syn.GenericParam
 import io.github.kotlinmania.syn.Generics
 import io.github.kotlinmania.syn.PathArguments
 import io.github.kotlinmania.syn.SynType
+import io.github.kotlinmania.syn.TypeParamBound
 import io.github.kotlinmania.syn.TypeParamBoundList
-import io.github.kotlinmania.syn.TypeParamBoundParse
 import io.github.kotlinmania.syn.WhereClause
 import io.github.kotlinmania.syn.WherePredicate
 import io.github.kotlinmania.syn.parse2
+import io.github.kotlinmania.syn.token.Comma
 import io.github.kotlinmania.syn.token.Plus
 
 public class ParamsInScope(
@@ -151,8 +152,21 @@ public class InferredBounds {
             bounds.getOrPut(tyKey) { mutableSetOf<String>() to TypeParamBoundList() }
         val (set, boundList) = entry
         if (set.add(boundTokens.toString())) {
-            val boundParsed = parse2(TypeParamBoundParse::parse, boundTokens).getOrThrow()
-            boundList.push(boundParsed, Plus::default)
+            val parsedBounds =
+                parse2(
+                    { input ->
+                        TypeParamBound.parseMultiple(
+                            input = input,
+                            allowPlus = true,
+                            allowPreciseCapture = true,
+                            allowConst = false,
+                        )
+                    },
+                    boundTokens,
+                ).getOrThrow()
+            for (parsedBound in parsedBounds.toList()) {
+                boundList.push(parsedBound, Plus::default)
+            }
         }
     }
 
@@ -163,7 +177,7 @@ public class InferredBounds {
             val boundsPair = bounds[ty.toString()]
             if (boundsPair != null) {
                 val (_, boundList) = boundsPair
-                whereClause.predicates.pushValue(
+                whereClause.predicates.push(
                     WherePredicate.TypePredicate(
                         lifetimes = null,
                         boundedTy = SynType.Verbatim(ty),
@@ -172,6 +186,7 @@ public class InferredBounds {
                                 .default(),
                         bounds = boundList.copy(),
                     ),
+                    Comma::default,
                 )
             }
         }

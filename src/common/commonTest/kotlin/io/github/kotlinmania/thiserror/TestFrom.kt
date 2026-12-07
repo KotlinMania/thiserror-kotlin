@@ -1,9 +1,13 @@
-// port-lint: source tests/test_from.rs
+// port-lint: tests tests/test_from.rs
 package io.github.kotlinmania.thiserror
 
 import io.github.kotlinmania.anyhow.anyhow
+import io.github.kotlinmania.procmacro2.TokenStream
+import io.github.kotlinmania.thiserror.impl.deriveError
 import kotlin.test.Test
+import kotlin.test.assertFalse
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 class TestFrom {
     private fun io.github.kotlinmania.anyhow.Error.asStdError(): StdError =
@@ -121,5 +125,23 @@ class TestFrom {
         assertSame(io, ErrorEnumOptional.from(io).source())
         assertSame(io, Many.from(io).source())
         assertSame(any, Many.from(any).source())
+    }
+
+    @Test
+    fun testDeriveErrorFromExpansion() {
+        val sources =
+            listOf(
+                "#[error(\"...\")] struct ErrorStruct { #[from] source: std::io::Error }",
+                "#[error(\"...\")] struct ErrorStructOptional { #[from] source: Option<std::io::Error> }",
+                "#[error(\"...\")] struct ErrorTuple(#[from] std::io::Error);",
+                "enum ErrorEnum { #[error(\"...\")] Io(#[from] std::io::Error), " +
+                    "#[error(\"...\")] Any(#[from] anyhow::Error) }",
+            )
+        for (src in sources) {
+            val expanded = deriveError(TokenStream.fromString(src).getOrThrow()).toString()
+            assertFalse(expanded.contains("compile_error"), expanded)
+            assertTrue(expanded.contains("From"), expanded)
+            assertTrue(expanded.contains("source"), expanded)
+        }
     }
 }

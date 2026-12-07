@@ -1,12 +1,16 @@
-// port-lint: source tests/test_transparent.rs
+// port-lint: tests tests/test_transparent.rs
 package io.github.kotlinmania.thiserror
 
 import io.github.kotlinmania.anyhow.anyhow
 import io.github.kotlinmania.anyhow.context
+import io.github.kotlinmania.procmacro2.TokenStream
+import io.github.kotlinmania.thiserror.impl.deriveError
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 class TestTransparent {
     private fun io.github.kotlinmania.anyhow.Error.asStdError(): StdError =
@@ -134,5 +138,20 @@ class TestTransparent {
         val error = TransparentError(UnexpectedErrorKind("error"))
         assertEquals("unexpected token: \"error\"", error.toString())
         assertNull(error.source())
+    }
+
+    @Test
+    fun testDeriveErrorTransparentExpansion() {
+        val sources =
+            listOf(
+                "#[error(transparent)] struct TransparentStruct(#[from] anyhow::Error);",
+                "enum TransparentEnum { #[error(transparent)] Other(#[from] anyhow::Error) }",
+            )
+        for (src in sources) {
+            val expanded = deriveError(TokenStream.fromString(src).getOrThrow()).toString()
+            assertFalse(expanded.contains("compile_error"), expanded)
+            assertTrue(expanded.contains("Display :: fmt"), expanded)
+            assertTrue(expanded.contains("as_dyn_error"), expanded)
+        }
     }
 }

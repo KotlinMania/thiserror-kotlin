@@ -1,8 +1,12 @@
-// port-lint: source tests/test_expr.rs
+// port-lint: tests tests/test_expr.rs
 package io.github.kotlinmania.thiserror
 
+import io.github.kotlinmania.procmacro2.TokenStream
+import io.github.kotlinmania.thiserror.impl.deriveError
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class TestExpr {
     private sealed class CompilerError : StdError {
@@ -95,5 +99,32 @@ class TestExpr {
     @Test
     fun testAssocTypeEqualityConstraint() {
         assertEquals("... 0", AssociatedTypeError("...").toString())
+    }
+
+    @Test
+    fun testDeriveErrorExprScanning() {
+        val cases =
+            listOf(
+                Pair(
+                    "#[error(\"cannot shift {} by {} (max {})\", " +
+                        "if *.is_left { \"left\" } else { \"right\" }, .current, .maximum)] " +
+                        "struct Shift { is_left: bool, current: u64, maximum: u64 }",
+                    "if *is_left",
+                ),
+                Pair(
+                    "#[error(\"toolchain '{}' missing {}\", .0, .1)] struct Rustup(String, String);",
+                    ", _0 , _1",
+                ),
+                Pair(
+                    "#[error(\"{} {}\", .0, 1 + 2)] struct ExprArgs(String);",
+                    ", _0 , 1 + 2",
+                ),
+            )
+        for ((src, expectedArg) in cases) {
+            val expanded = deriveError(TokenStream.fromString(src).getOrThrow()).toString()
+            assertFalse(expanded.contains("compile_error"), expanded)
+            assertTrue(expanded.contains("Display for"), expanded)
+            assertTrue(expanded.contains(expectedArg), "expected '$expectedArg' in:\n$expanded")
+        }
     }
 }

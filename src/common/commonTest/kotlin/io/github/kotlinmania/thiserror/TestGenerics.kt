@@ -1,9 +1,13 @@
-// port-lint: source tests/test_generics.rs
+// port-lint: tests tests/test_generics.rs
 package io.github.kotlinmania.thiserror
 
+import io.github.kotlinmania.procmacro2.TokenStream
+import io.github.kotlinmania.thiserror.impl.deriveError
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 class TestGenerics {
     private class NoFormat
@@ -157,6 +161,23 @@ class TestGenerics {
         assertEquals("debug and display", structTransparent.toString())
         assertEquals("couldn't parse matrix", AssociatedTypeError.Other<String>().toString())
         assertEquals("couldn't parse entry: bad", AssociatedTypeError.EntryParseError<String>("bad").toString())
+    }
+
+    @Test
+    fun testDeriveErrorGenericBoundsExpansion() {
+        val sources =
+            listOf(
+                "#[error(\"{0:?}\")] struct StructDebugGeneric<E>(E);",
+                "#[error(\"source\")] struct StructFromGeneric<E>(#[from] E);",
+                "#[error(transparent)] struct StructTransparentGeneric<E>(E);",
+                "enum EnumDisplayGeneric<E> { #[error(\"{0}\")] Fatal(E), #[error(\"other\")] Other }",
+            )
+        for (src in sources) {
+            val expanded = deriveError(TokenStream.fromString(src).getOrThrow()).toString()
+            assertFalse(expanded.contains("compile_error"), expanded)
+            assertTrue(expanded.contains("Error for"), expanded)
+            assertTrue(expanded.contains("where"), expanded)
+        }
     }
 
     private data class IntLike(
