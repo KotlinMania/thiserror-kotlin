@@ -1,8 +1,12 @@
-// port-lint: source tests/test_path.rs
+// port-lint: tests tests/test_path.rs
 package io.github.kotlinmania.thiserror
 
+import io.github.kotlinmania.procmacro2.TokenStream
+import io.github.kotlinmania.thiserror.impl.deriveError
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class TestPath {
     private data class StructPathBuf(
@@ -56,5 +60,22 @@ class TestPath {
         assertEquals("tail", UnsizedError(0, "tail").toString())
         assertEquals("display:/thiserror debug:/thiserror", BothError.DisplayDebug(path).toString())
         assertEquals("debug:/thiserror display:/thiserror", BothError.DebugDisplay(path).toString())
+    }
+
+    @Test
+    fun testDeriveErrorPathDisplayExpansion() {
+        assertEquals("/thiserror", fmt("/thiserror".asDisplay()))
+
+        val sources =
+            listOf(
+                "#[error(\"failed to read '{file}'\")] struct StructPathBuf { file: PathBuf }",
+                "enum EnumPathBuf { #[error(\"failed to read '{0}'\")] Read(PathBuf) }",
+                "#[error(\"display:{0} debug:{0:?}\")] struct BothPath(PathBuf);",
+            )
+        for (src in sources) {
+            val expanded = deriveError(TokenStream.fromString(src).getOrThrow()).toString()
+            assertFalse(expanded.contains("compile_error"), expanded)
+            assertTrue(expanded.contains("as_display"), expanded)
+        }
     }
 }

@@ -1,4 +1,4 @@
-// port-lint: source tests/test_error.rs
+// port-lint: tests tests/test_error.rs
 package io.github.kotlinmania.thiserror
 
 internal data class BracedError(

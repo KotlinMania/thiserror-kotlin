@@ -1,10 +1,14 @@
-// port-lint: source tests/test_option.rs
+// port-lint: tests tests/test_option.rs
 package io.github.kotlinmania.thiserror
 
 import io.github.kotlinmania.anyhow.anyhow
+import io.github.kotlinmania.procmacro2.TokenStream
+import io.github.kotlinmania.thiserror.impl.deriveError
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 class TestOption {
     private fun io.github.kotlinmania.anyhow.Error.asStdError(): StdError =
@@ -166,6 +170,22 @@ class TestOption {
         assertSame(backtrace, requestBacktrace(EnumNoSourceOptBacktrace.Test(backtrace)))
         assertSame(source, EnumAlwaysSourceOptBacktrace.Test(source, backtrace).source())
         assertSame(backtrace, requestBacktrace(EnumOptSourceOptBacktrace.Test(source, backtrace)))
+    }
+
+    @Test
+    fun testDeriveErrorOptionExpansion() {
+        val sources =
+            listOf(
+                "#[error(\"...\")] struct OptSource { #[source] source: Option<std::io::Error> }",
+                "#[error(\"...\")] struct OptBacktrace { #[backtrace] backtrace: Option<Backtrace> }",
+                "enum EnumOpt { #[error(\"...\")] Test { " +
+                    "#[source] source: Option<std::io::Error>, #[backtrace] backtrace: Option<Backtrace> } }",
+            )
+        for (src in sources) {
+            val expanded = deriveError(TokenStream.fromString(src).getOrThrow()).toString()
+            assertFalse(expanded.contains("compile_error"), expanded)
+            assertTrue(expanded.contains("Error for"), expanded)
+        }
     }
 
     private fun requestBacktrace(error: StdError): Backtrace? {

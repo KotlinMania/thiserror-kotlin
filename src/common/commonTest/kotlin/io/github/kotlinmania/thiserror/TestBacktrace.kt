@@ -1,10 +1,14 @@
-// port-lint: source tests/test_backtrace.rs
+// port-lint: tests tests/test_backtrace.rs
 package io.github.kotlinmania.thiserror
 
 import io.github.kotlinmania.anyhow.anyhow
+import io.github.kotlinmania.procmacro2.TokenStream
+import io.github.kotlinmania.thiserror.impl.deriveError
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 import io.github.kotlinmania.anyhow.Error as AnyhowError
 
 class TestBacktrace {
@@ -315,6 +319,29 @@ class TestBacktrace {
     @Test
     fun testBacktrace() {
         assertEquals(null, requestBacktrace(Inner()))
+    }
+
+    @Test
+    fun testThiserrorProvideHelperAndDeriveExpansion() {
+        val backtrace = Backtrace("frame-direct")
+        val error = PlainBacktrace(backtrace)
+        val request = Request()
+        thiserrorProvide(error, request)
+        assertSame(backtrace, request.backtrace())
+
+        val sources =
+            listOf(
+                "#[error(\"...\")] struct PlainBacktrace { backtrace: Backtrace }",
+                "#[error(\"...\")] struct ExplicitBacktrace { #[backtrace] backtrace: Backtrace }",
+                "#[error(\"...\")] struct BacktraceFrom { #[from] source: Inner, backtrace: Backtrace }",
+                "enum EnumBacktrace { #[error(\"...\")] Test { #[backtrace] backtrace: Backtrace } }",
+            )
+        for (src in sources) {
+            val expanded = deriveError(TokenStream.fromString(src).getOrThrow()).toString()
+            assertFalse(expanded.contains("compile_error"), expanded)
+            assertTrue(expanded.contains("Error for"), expanded)
+            assertTrue(expanded.contains("provide"), expanded)
+        }
     }
 
     private fun requestBacktrace(error: StdError): Backtrace? {

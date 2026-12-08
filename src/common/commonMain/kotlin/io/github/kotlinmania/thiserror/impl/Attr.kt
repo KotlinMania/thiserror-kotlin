@@ -213,7 +213,7 @@ private fun parseErrorAttribute(attr: Attribute, attrs: Attrs): SynResult<Unit> 
 
         else -> {
             SynResult.failure(
-                SynError.newSpanned(attr, "expected #[error(...)] or #[error(\"...\")]"),
+                SynError.newSpanned(attr, "expected attribute arguments in parentheses: #[error(...)]"),
             )
         }
     }
@@ -266,7 +266,7 @@ private fun parseErrorArgs(input: ParseStream, attr: Attribute, attrs: Attrs): S
     }
 
     return SynResult.failure(
-        SynError.newSpanned(attr, "expected #[error(\"...\")] or #[error(transparent)] or #[error(fmt = ...)]"),
+        SynError.newSpanned(attr, "expected one of: string literal, `transparent`, `fmt`"),
     )
 }
 

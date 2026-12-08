@@ -1,10 +1,14 @@
-// port-lint: source tests/test_lints.rs
+// port-lint: tests tests/test_lints.rs
 package io.github.kotlinmania.thiserror
 
 import io.github.kotlinmania.anyhow.anyhow
+import io.github.kotlinmania.procmacro2.TokenStream
+import io.github.kotlinmania.thiserror.impl.deriveError
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 
 class TestLints {
     private fun io.github.kotlinmania.anyhow.Error.asStdError(): StdError =
@@ -119,5 +123,21 @@ class TestLints {
         assertEquals("...", deprecatedVariant.toString())
         assertEquals("...", deprecatedFrom.toString())
         assertIs<DeprecatedStruct>(deprecatedFrom.source())
+    }
+
+    @Test
+    fun testDeriveErrorLintsExpansion() {
+        val sources =
+            listOf(
+                "#[deprecated] #[error(\"...\")] pub struct DeprecatedStruct;",
+                "#[error(\"...\")] pub struct DeprecatedField(#[deprecated] pub String);",
+                "#[error(\"...\")] pub struct LifetimeError<'a> { pub msg: &'a str }",
+            )
+        for (src in sources) {
+            val expanded = deriveError(TokenStream.fromString(src).getOrThrow()).toString()
+            assertFalse(expanded.contains("compile_error"), expanded)
+            assertTrue(expanded.contains("automatically_derived"), expanded)
+            assertTrue(expanded.contains("Error for"), expanded)
+        }
     }
 }

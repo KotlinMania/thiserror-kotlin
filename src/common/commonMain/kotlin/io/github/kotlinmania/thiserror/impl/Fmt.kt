@@ -28,7 +28,7 @@ public fun Display.expandShorthand(fields: List<Field>, container: ContainerKind
 }
 
 internal fun Display.tryExpandShorthand(fields: List<Field>, container: ContainerKind): SynResult<Unit> {
-    val rawArgs = this.args
+    val rawArgs = this.args.clone()
     val fmtArgs = explicitNamedArgs(rawArgs)
 
     val memberIndex = mutableMapOf<MemberUnraw, Int>()
