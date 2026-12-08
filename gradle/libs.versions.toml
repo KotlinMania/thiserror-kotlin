@@ -42,6 +42,7 @@ rust-lang-kotlin = { module = "io.github.kotlinmania:rust-lang-kotlin", version.
 
 [bundles]
 thiserror-commonMain = [
+  "rust-lang-kotlin",
   "proc-macro2-kotlin",
   "quote-kotlin",
   "syn-kotlin",
