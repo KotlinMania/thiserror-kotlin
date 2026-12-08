@@ -12,9 +12,10 @@ kotlinxBenchmark = "0.5.0"
 androidxTestRunner = "1.7.0"
 procMacro2 = "0.1.8"
 quote = "0.3.1"
-syn = "0.5.0"
+syn = "0.5.1"
 anyhow = "0.2.1"
 rustLang = "0.3.5"
+btree = "0.2.5"
 
 [plugins]
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
@@ -39,6 +40,7 @@ quote-kotlin = { module = "io.github.kotlinmania:quote-kotlin", version.ref = "q
 syn-kotlin = { module = "io.github.kotlinmania:syn-kotlin", version.ref = "syn" }
 anyhow-kotlin = { module = "io.github.kotlinmania:anyhow-kotlin", version.ref = "anyhow" }
 rust-lang-kotlin = { module = "io.github.kotlinmania:rust-lang-kotlin", version.ref = "rustLang" }
+btree-kotlin = { module = "io.github.kotlinmania:btree-kotlin", version.ref = "btree" }
 
 [bundles]
 thiserror-commonMain = [
@@ -46,6 +48,7 @@ thiserror-commonMain = [
   "proc-macro2-kotlin",
   "quote-kotlin",
   "syn-kotlin",
+  "btree-kotlin",
 ]
 thiserror-commonTest = [
   "anyhow-kotlin",
